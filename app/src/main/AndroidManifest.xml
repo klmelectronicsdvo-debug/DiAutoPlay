@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:name="com.andrerinas.openheadunit.App"
+        android:allowBackup="false"
+        android:icon="@drawable/ic_app"
+        android:roundIcon="@drawable/ic_app"
+        android:label="@string/app_title"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Xcertplay"
+        tools:replace="android:name,android:allowBackup,android:icon,android:roundIcon,android:label,android:supportsRtl,android:theme,android:localeConfig"
+        android:localeConfig="@xml/locales_config">
+
+        <!-- The only launcher entry: picks DiAuto or DiPlay. Both original launcher filters were removed. -->
+        <activity
+            android:name=".HomeActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

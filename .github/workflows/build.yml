@@ -1,0 +1,43 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install Android SDK parts
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKM="$(command -v sdkmanager || true)"
+          if [ -z "$SDKM" ]; then SDKM="$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"; fi
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --list 2>/dev/null | grep -E "platforms;android-3[5-9]|ndk;28|cmake;3.22" | head -30 || true
+          PLAT="$("$SDKM" --list 2>/dev/null | grep -oE 'platforms;android-37[.0-9]*' | sort -V | head -1 || true)"
+          echo "platform package for API 37: ${PLAT:-not listed}"
+          if [ -n "$PLAT" ]; then "$SDKM" "$PLAT" > /dev/null || echo "platform install failed (Gradle may download it)"; fi
+          "$SDKM" "ndk;28.2.13676358" > /dev/null || echo "ndk install failed (Gradle may download it)"
+          "$SDKM" "cmake;3.22.1" > /dev/null || echo "cmake install failed (Gradle may download it)"
+          exit 0
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --continue :app:assembleDebug > build-log.txt 2>&1 || { grep -nE "^e: |error:|FAILED|What went wrong" -A4 build-log.txt | head -150; echo "=====TAIL====="; tail -n 80 build-log.txt; exit 1; }
+      - run: cp app/build/outputs/apk/debug/*.apk DiAutoPlay.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DiAutoPlay-apk
+          path: DiAutoPlay.apk
+      - name: Publish release (download link for phones)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" DiAutoPlay.apk --title "DiAutoPlay build ${{ github.run_number }}" --notes "Debug-signed APK. Combined DiAuto + DiPlay. See NOTICE.md for licences."
